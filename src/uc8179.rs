@@ -9,7 +9,7 @@ use embedded_graphics::primitives::Rectangle;
 use embedded_hal::delay::DelayNs;
 use embedded_hal::digital::{InputPin, OutputPin};
 use embedded_hal::spi::SpiBus;
-use esp_println::println;
+use log::{info, warn};
 
 const WIDTH: u32 = 800;
 const HEIGHT: u32 = 480;
@@ -150,11 +150,11 @@ where
             self.delay.delay_ms(100);
             elapsed += 100;
             if elapsed >= timeout_ms {
-                println!("  busy ({}): timeout after {}ms", label, elapsed);
+                warn!("  busy ({}): timeout after {}ms", label, elapsed);
                 return;
             }
         }
-        println!("  busy ({}): ready after {}ms", label, elapsed);
+        info!("  busy ({}): ready after {}ms", label, elapsed);
     }
 
     fn reset(&mut self) -> Result<(), Error<SPI::Error, CS::Error>> {
@@ -180,10 +180,10 @@ where
     }
 
     pub fn init(&mut self) -> Result<(), Error<SPI::Error, CS::Error>> {
-        println!("uc8179: hardware reset");
+        info!("uc8179: hardware reset");
         self.reset()?;
         self.wait_busy("reset", 5000);
-        println!("uc8179: init done");
+        info!("uc8179: init done");
         Ok(())
     }
 
@@ -200,21 +200,21 @@ where
     }
 
     pub fn flush(&mut self) -> Result<(), Error<SPI::Error, CS::Error>> {
-        println!("uc8179: full flush start");
+        info!("uc8179: full flush start");
 
         self.write_framebuffer()?;
         self.send_init_sequence()?;
 
         self.cmd(CMD_DISPLAY_REFRESH)?;
         self.wait_busy("refresh", 30000);
-        println!("uc8179: full flush done");
+        info!("uc8179: full flush done");
         Ok(())
     }
 
     // uses register LUTs with a partial waveform — only changed pixels
     // are driven. may ghost over time; use flush() periodically.
     pub fn flush_partial(&mut self) -> Result<(), Error<SPI::Error, CS::Error>> {
-        println!("uc8179: partial flush start");
+        info!("uc8179: partial flush start");
 
         self.send_init_sequence()?;
 
@@ -244,7 +244,7 @@ where
 
         self.cmd(CMD_DISPLAY_REFRESH)?;
         self.wait_busy("refresh", 30000);
-        println!("uc8179: partial flush done");
+        info!("uc8179: partial flush done");
         Ok(())
     }
 
